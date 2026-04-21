@@ -1,0 +1,22 @@
+{
+  "name": "drone-preflight-checklist",
+  "version": "1.0.0",
+  "description": "Interactive web-based drone pre-flight checklist with Excel export",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "deploy": "netlify deploy"
+  },
+  "keywords": [
+    "drone",
+    "preflight",
+    "checklist",
+    "safety",
+    "aviation"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
+}

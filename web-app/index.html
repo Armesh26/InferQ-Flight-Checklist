@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drone Pre-Flight Checklist</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --primary-light: #3b82f6;
+            --success: #10b981;
+            --success-dark: #059669;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f9fafb;
+            --bg-secondary: #f3f4f6;
+            --surface: #ffffff;
+            --border: #e5e7eb;
+            --text: #1f2937;
+            --text-secondary: #6b7280;
+            --text-tertiary: #9ca3af;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            padding: 16px;
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: var(--surface);
+            border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+            color: white;
+            padding: 48px 32px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.25em;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            font-size: 1em;
+            opacity: 0.9;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .content {
+            padding: 32px;
+        }
+
+        .section {
+            background: var(--bg-secondary);
+            padding: 24px;
+            margin-bottom: 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .section h2 {
+            color: var(--text);
+            margin-bottom: 20px;
+            font-size: 1.25em;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 6px;
+            font-size: 0.875em;
+            letter-spacing: 0.3px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9375em;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            background: #fafbff;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 72px;
+        }
+
+        .category-section {
+            background: var(--surface);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            transition: box-shadow 0.2s ease;
+        }
+
+        .category-section:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .category-title {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+            color: white;
+            padding: 14px 20px;
+            font-size: 1em;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            letter-spacing: -0.01em;
+        }
+
+        .category-count {
+            background: rgba(255, 255, 255, 0.25);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8125em;
+            font-weight: 600;
+        }
+
+        .checklist-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            transition: background-color 0.15s ease;
+        }
+
+        .checklist-item:last-child {
+            border-bottom: none;
+        }
+
+        .checklist-item:hover {
+            background-color: var(--bg-secondary);
+        }
+
+        .item-header {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: flex-start;
+            margin-top: 2px;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--primary);
+            flex-shrink: 0;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .checkbox-wrapper input[type="checkbox"]:hover {
+            transform: scale(1.1);
+        }
+
+        .item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-name {
+            font-weight: 700;
+            color: var(--text);
+            font-size: 0.9375em;
+            margin-bottom: 4px;
+            letter-spacing: -0.01em;
+        }
+
+        .item-detail {
+            font-size: 0.8125em;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+
+        .notes-input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.8125em;
+            font-family: inherit;
+            margin-top: 8px;
+            transition: all 0.2s ease;
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .notes-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: #fafbff;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);
+        }
+
+        .item-checked {
+            opacity: 0.6;
+        }
+
+        .item-checked .item-name {
+            text-decoration: line-through;
+            color: var(--text-tertiary);
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+
+        button {
+            padding: 11px 20px;
+            font-size: 0.9375em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+            border-color: #d1d5db;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: var(--success-dark);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-success:active {
+            transform: translateY(0);
+        }
+
+        .status-bar {
+            background: var(--bg-secondary);
+            color: var(--text);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 0.95em;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .progress-bar {
+            width: 200px;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .summary {
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .summary h3 {
+            margin-bottom: 16px;
+            color: var(--text);
+            font-size: 1.0625em;
+            font-weight: 700;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .summary-value {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            padding: 32px;
+            border-radius: 16px;
+            max-width: 480px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.3s ease;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 16px;
+            color: var(--text);
+            font-size: 1.25em;
+            font-weight: 700;
+        }
+
+        .modal-content p {
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-size: 0.9375em;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 32px 20px;
+            }
+
+            .header h1 {
+                font-size: 1.75em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .status-bar {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+
+            .section {
+                padding: 16px;
+            }
+
+            .checklist-item {
+                padding: 12px 16px;
+            }
+
+            .progress-bar {
+                width: 100%;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--success);
+            color: white;
+            padding: 14px 18px;
+            border-radius: 8px;
+            box-shadow: 0 10px 24px rgba(16, 185, 129, 0.2);
+            animation: slideIn 0.3s ease;
+            z-index: 999;
+            font-weight: 600;
+            font-size: 0.9375em;
+        }
+    </style>
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Drone Pre-Flight Checklist</h1>
+            <p>Professional safety checklist for mission-critical operations</p>
+        </div>
+
+        <div class="content">
+            <!-- Drone and Flight Details Section -->
+            <div class="section">
+                <h2>Flight Details</h2>
+                <div class="details-grid">
+                    <div class="form-group">
+                        <label for="droneModel">Drone Model</label>
+                        <input type="text" id="droneModel" placeholder="e.g., DJI Matrice 300 RTK">
+                    </div>
+                    <div class="form-group">
+                        <label for="droneSN">Serial Number</label>
+                        <input type="text" id="droneSN" placeholder="Aircraft SN">
+                    </div>
+                    <div class="form-group">
+                        <label for="pilotName">Pilot Name / ID</label>
+                        <input type="text" id="pilotName" placeholder="Certificated remote pilot">
+                    </div>
+                    <div class="form-group">
+                        <label for="flightLocation">Location</label>
+                        <input type="text" id="flightLocation" placeholder="Latitude, Longitude or address">
+                    </div>
+                    <div class="form-group">
+                        <label for="flightPurpose">Mission Purpose</label>
+                        <input type="text" id="flightPurpose" placeholder="Inspection, Survey, Photography, etc.">
+                    </div>
+                    <div class="form-group">
+                        <label for="flightDate">Flight Date</label>
+                        <input type="date" id="flightDate">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="flightNotes">Additional Notes</label>
+                    <textarea id="flightNotes" placeholder="Any additional details about this flight..."></textarea>
+                </div>
+            </div>
+
+            <!-- Checklist Section -->
+            <div class="section" id="checklistSection">
+                <h2>Pre-Flight Checklist</h2>
+            </div>
+
+            <!-- Status Bar -->
+            <div class="status-bar">
+                <div class="progress-container">
+                    <span style="color: var(--text); font-weight: 600;">Progress</span>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <span id="progressText" style="min-width: 50px; color: var(--text); font-weight: 600;">0/0</span>
+                </div>
+                <span id="completionStatus" style="color: var(--primary); font-weight: 700;">0% Complete</span>
+            </div>
+
+            <!-- Summary Section -->
+            <div class="summary" id="summary">
+                <h3>Summary</h3>
+                <div class="summary-item">
+                    <span class="summary-label">Total Items:</span>
+                    <span class="summary-value" id="totalItems">0</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Completed:</span>
+                    <span class="summary-value" id="completedItems">0</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Remaining:</span>
+                    <span class="summary-value" id="remainingItems">0</span>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="controls">
+                <button class="btn-secondary" onclick="resetChecklist()">
+                    ↻ Reset
+                </button>
+                <button class="btn-primary" onclick="checkAll()">
+                    ✓ Check All
+                </button>
+                <button class="btn-success" onclick="exportToExcel()">
+                    ⬇ Export Report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for export confirmation -->
+    <div class="modal" id="exportModal">
+        <div class="modal-content">
+            <h2>Export Complete</h2>
+            <p>Your checklist report has been successfully generated and downloaded.</p>
+            <p id="exportDetails"></p>
+            <div class="modal-buttons">
+                <button class="btn-primary" onclick="closeModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        // Checklist data from the Excel file
+        const checklistData = [
+            {
+                category: "Legal & Regulatory",
+                items: [
+                    { name: "Remote Pilot Certificate", detail: "Verify current within 24 months" },
+                    { name: "Aircraft Registration", detail: "Displayed and valid on airframe" },
+                    { name: "Airspace Authorization", detail: "LAANC or COA obtained for location" },
+                    { name: "Insurance", detail: "Documentation accessible (digital or print)" },
+                    { name: "Remote ID", detail: "Verify broadcast status (if required)" }
+                ]
+            },
+            {
+                category: "Weather Assessment",
+                items: [
+                    { name: "Wind Conditions", detail: "Verify surface and gradient winds within limits" },
+                    { name: "Visibility", detail: "Minimum 3 statute miles per Part 107" },
+                    { name: "Temperature", detail: "Ambient temp within battery/ESC operating range" },
+                    { name: "Cloud Clearance", detail: "Verify minimum distance from clouds" }
+                ]
+            },
+            {
+                category: "Mechanical",
+                items: [
+                    { name: "Motor Mounting", detail: "Check for bell play; verify screws secure with Loctite" },
+                    { name: "Propeller Mounting", detail: "Verify CW/CCW orientation; check tightness/integrity" },
+                    { name: "Frame Screws", detail: "Inspect all structural screws for loosening/stress cracks" },
+                    { name: "Wiring Check", detail: "Ensure no chafing; leads secured; no tension on connectors" },
+                    { name: "Battery Security", detail: "Physical mounting secure; strap integrity; connector snug" },
+                    { name: "Antenna Security", detail: "Proper orientation; connectors tight; no signal obstruction" },
+                    { name: "Gimbal & Payload", detail: "Clamp removed; smooth movement; sensor lenses clean" }
+                ]
+            },
+            {
+                category: "Sensors / IMU",
+                items: [
+                    { name: "IMU R P Y Verify", detail: "Check GCS to ensure Roll/Pitch/Yaw track movement" },
+                    { name: "Horizon Verify", detail: "Verify Artificial Horizon level on flat ground" },
+                    { name: "Compass Health", detail: "Check for variance/interference; offsets within limits" },
+                    { name: "GPS / GNSS", detail: "HDOP < 1.5; Minimum 12 satellites; valid 3D Lock" },
+                    { name: "EKF Status", detail: "Extended Kalman Filter health showing \"Green\" in GCS" }
+                ]
+            },
+            {
+                category: "Systems / RC",
+                items: [
+                    { name: "RC Channels Check", detail: "Verify stick inputs (1000-2000 range) and midpoints" },
+                    { name: "Failsafe Settings", detail: "Confirm RTL/Land behavior on signal loss/low battery" },
+                    { name: "Telemetry Link", detail: "Verify link quality > 90% at operational range" },
+                    { name: "Flight Mode", detail: "Verify primary and emergency modes (Loiter/Pos/RTL)" }
+                ]
+            },
+            {
+                category: "Electrical / Power",
+                items: [
+                    { name: "Battery Condition", detail: "No swelling or physical damage to cells" },
+                    { name: "Cell Balance", detail: "Check cell voltage delta (< 0.05V variance)" },
+                    { name: "Voltage Sag (Hover)", detail: "Perform 30s hover; monitor voltage drop under load" },
+                    { name: "ESC Status", detail: "Check sync issues; verify tone sequence on power-up" },
+                    { name: "Current Draw", detail: "Confirm idle current is within nominal range" },
+                    { name: "Ground Station Power", detail: "Remote controller and GCS battery > 80%" },
+                    { name: "Firmware Compliance", detail: "Verify compatible versions for Drone/RC/GCS" }
+                ]
+            },
+            {
+                category: "Operational",
+                items: [
+                    { name: "SD Card / Logging", detail: "Formatted; verified space/write speed; log started" },
+                    { name: "Home Point", detail: "Verify Home Point correctly set at current location" },
+                    { name: "RTL Altitude", detail: "Set RTL altitude above tallest local obstacle" },
+                    { name: "Arming Sequence", detail: "Monitor for pre-arm errors (Vibe/Compass/Mag)" },
+                    { name: "Thermal Check", detail: "Post-arming: check motors/ESCs for abnormal heat" },
+                    { name: "Area Clearance", detail: "Confirm 360-degree obstacle clearance" }
+                ]
+            },
+            {
+                category: "Safety & Comms",
+                items: [
+                    { name: "Visual Observer", detail: "VO briefed on roles and communication protocols" },
+                    { name: "Radio Monitoring", detail: "Air frequencies clear; local traffic monitored" }
+                ]
+            },
+            {
+                category: "Post-Flight",
+                items: [
+                    { name: "Damage Inspection", detail: "Detailed physical inspection for new wear/damage" },
+                    { name: "Data Management", detail: "Flight logs and mission data backed up" },
+                    { name: "Battery Storage", detail: "Cells placed in storage voltage" }
+                ]
+            }
+        ];
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            renderChecklist();
+            setFlightDate();
+            loadFromLocalStorage();
+        });
+
+        function setFlightDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('flightDate').value = today;
+        }
+
+        function renderChecklist() {
+            const section = document.getElementById('checklistSection');
+            
+            checklistData.forEach(category => {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'category-section';
+                
+                const titleDiv = document.createElement('div');
+                titleDiv.className = 'category-title';
+                titleDiv.innerHTML = `
+                    <span>${category.category}</span>
+                    <span class="category-count"><span class="cat-checked-${category.category.replace(/\s+/g, '-')}">0</span>/${category.items.length}</span>
+                `;
+                
+                const itemsDiv = document.createElement('div');
+                category.items.forEach((item, index) => {
+                    const itemId = `${category.category}-${index}`.replace(/\s+/g, '-');
+                    
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'checklist-item';
+                    itemDiv.id = itemId;
+                    
+                    itemDiv.innerHTML = `
+                        <div class="item-header">
+                            <div class="checkbox-wrapper">
+                                <input type="checkbox" id="check-${itemId}" onchange="updateProgress(); saveToLocalStorage()">
+                            </div>
+                            <div class="item-info">
+                                <div class="item-name">${item.name}</div>
+                                <div class="item-detail">${item.detail}</div>
+                                <input type="text" class="notes-input" placeholder="Add notes..." id="notes-${itemId}" onchange="saveToLocalStorage()">
+                            </div>
+                        </div>
+                    `;
+                    
+                    itemsDiv.appendChild(itemDiv);
+                });
+                
+                categoryDiv.appendChild(titleDiv);
+                categoryDiv.appendChild(itemsDiv);
+                section.appendChild(categoryDiv);
+            });
+            
+            updateProgress();
+        }
+
+        function updateProgress() {
+            let completed = 0;
+            let total = 0;
+            
+            document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                total++;
+                if (checkbox.checked) {
+                    completed++;
+                    checkbox.closest('.checklist-item').classList.add('item-checked');
+                } else {
+                    checkbox.closest('.checklist-item').classList.remove('item-checked');
+                }
+            });
+            
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+            document.getElementById('progressFill').style.width = percentage + '%';
+            document.getElementById('progressText').textContent = `${completed}/${total}`;
+            document.getElementById('completionStatus').textContent = `${percentage}% Complete`;
+            
+            document.getElementById('totalItems').textContent = total;
+            document.getElementById('completedItems').textContent = completed;
+            document.getElementById('remainingItems').textContent = total - completed;
+        }
+
+        function resetChecklist() {
+            if (confirm('Are you sure you want to reset all checkmarks?')) {
+                document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                updateProgress();
+                saveToLocalStorage();
+                showToast('Checklist reset!');
+            }
+        }
+
+        function checkAll() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = true;
+            });
+            updateProgress();
+            saveToLocalStorage();
+            showToast('All items checked!');
+        }
+
+        function saveToLocalStorage() {
+            const droneModel = document.getElementById('droneModel').value;
+            const droneSN = document.getElementById('droneSN').value;
+            const pilotName = document.getElementById('pilotName').value;
+            const flightLocation = document.getElementById('flightLocation').value;
+            const flightPurpose = document.getElementById('flightPurpose').value;
+            const flightDate = document.getElementById('flightDate').value;
+            const flightNotes = document.getElementById('flightNotes').value;
+            
+            const checklist = {
+                drone: { model: droneModel, sn: droneSN },
+                pilot: pilotName,
+                location: flightLocation,
+                purpose: flightPurpose,
+                date: flightDate,
+                notes: flightNotes,
+                items: []
+            };
+            
+            document.querySelectorAll('input[type="checkbox"]').forEach((checkbox, index) => {
+                const itemId = checkbox.id.replace('check-', '');
+                const notesInput = document.getElementById(`notes-${itemId}`);
+                checklist.items.push({
+                    id: itemId,
+                    checked: checkbox.checked,
+                    notes: notesInput.value
+                });
+            });
+            
+            localStorage.setItem('flightChecklist', JSON.stringify(checklist));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('flightChecklist');
+            if (saved) {
+                const data = JSON.parse(saved);
+                
+                document.getElementById('droneModel').value = data.drone?.model || '';
+                document.getElementById('droneSN').value = data.drone?.sn || '';
+                document.getElementById('pilotName').value = data.pilot || '';
+                document.getElementById('flightLocation').value = data.location || '';
+                document.getElementById('flightPurpose').value = data.purpose || '';
+                document.getElementById('flightDate').value = data.date || '';
+                document.getElementById('flightNotes').value = data.notes || '';
+                
+                data.items?.forEach(item => {
+                    const checkbox = document.getElementById(`check-${item.id}`);
+                    const notesInput = document.getElementById(`notes-${item.id}`);
+                    if (checkbox) checkbox.checked = item.checked;
+                    if (notesInput) notesInput.value = item.notes || '';
+                });
+                
+                updateProgress();
+            }
+        }
+
+        function exportToExcel() {
+            try {
+                // Check if XLSX library is loaded
+                if (typeof XLSX === 'undefined') {
+                    alert('Excel library is still loading. Please try again in a moment.');
+                    console.error('XLSX library not loaded');
+                    return;
+                }
+
+                saveToLocalStorage();
+                
+                // Prepare data for Excel
+                const now = new Date();
+                const timestamp = now.toLocaleString();
+                
+                const droneModel = document.getElementById('droneModel').value || 'Not specified';
+                const droneSN = document.getElementById('droneSN').value || 'Not specified';
+                const pilotName = document.getElementById('pilotName').value || 'Not specified';
+                const flightLocation = document.getElementById('flightLocation').value || 'Not specified';
+                const flightPurpose = document.getElementById('flightPurpose').value || 'Not specified';
+                const flightDate = document.getElementById('flightDate').value || 'Not specified';
+                const flightNotes = document.getElementById('flightNotes').value || 'None';
+                
+                // Create a new workbook
+                const wb = XLSX.utils.book_new();
+                
+                // Sheet 1: Summary
+                const summaryData = [
+                    ['DRONE PRE-FLIGHT CHECKLIST REPORT', ''],
+                    ['', ''],
+                    ['Report Generated:', timestamp],
+                    ['', ''],
+                    ['FLIGHT INFORMATION', ''],
+                    ['Pilot Name:', pilotName],
+                    ['Drone Model:', droneModel],
+                    ['Drone Serial Number:', droneSN],
+                    ['Flight Location:', flightLocation],
+                    ['Flight Purpose:', flightPurpose],
+                    ['Flight Date:', flightDate],
+                    ['Additional Notes:', flightNotes],
+                    ['', ''],
+                    ['CHECKLIST STATUS', ''],
+                    ['Total Items:', document.getElementById('totalItems').textContent],
+                    ['Completed Items:', document.getElementById('completedItems').textContent],
+                    ['Completion Rate:', document.getElementById('completionStatus').textContent],
+                ];
+                
+                const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+                XLSX.utils.book_append_sheet(wb, summarySheet, 'Summary');
+                
+                // Sheet 2: Detailed Checklist
+                const detailedData = [
+                    ['Category', 'Check Item', 'Technical Detail / Action', 'Status', 'Notes']
+                ];
+                
+                checklistData.forEach(category => {
+                    category.items.forEach(item => {
+                        const itemId = `${category.category}-${category.items.indexOf(item)}`.replace(/\s+/g, '-');
+                        const checkbox = document.getElementById(`check-${itemId}`);
+                        const notesInput = document.getElementById(`notes-${itemId}`);
+                        const status = checkbox?.checked ? 'CHECKED' : 'NOT CHECKED';
+                        const notes = notesInput?.value || '';
+                        
+                        detailedData.push([
+                            category.category,
+                            item.name,
+                            item.detail,
+                            status,
+                            notes
+                        ]);
+                    });
+                });
+                
+                const detailedSheet = XLSX.utils.aoa_to_sheet(detailedData);
+                XLSX.utils.book_append_sheet(wb, detailedSheet, 'Detailed Checklist');
+                
+                // Generate filename based on flight details
+                const sanitize = (str) => str.replace(/[^a-zA-Z0-9-]/g, '_').substring(0, 30);
+                const modelPart = sanitize(droneModel !== 'Not specified' ? droneModel : 'Drone');
+                const locationPart = sanitize(flightLocation !== 'Not specified' ? flightLocation : pilotName !== 'Not specified' ? pilotName : 'Mission');
+                const datePart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const timePart = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+                const filename = `Checklist_${modelPart}_${locationPart}_${datePart}_${timePart}.xlsx`;
+                
+                // Download the file
+                XLSX.writeFile(wb, filename);
+                
+                // Show confirmation
+                showExportModal(filename, timestamp);
+                showToast('Excel report downloaded successfully!');
+                console.log('Excel export successful:', filename);
+            
+            } catch (error) {
+                console.error('Error exporting to Excel:', error);
+                alert('Error creating Excel file: ' + error.message);
+            }
+        }
+
+        function showExportModal(filename, timestamp) {
+            const modal = document.getElementById('exportModal');
+            const details = document.getElementById('exportDetails');
+            details.innerHTML = `
+                <strong>Export Details:</strong><br>
+                File: ${filename}<br>
+                Exported: ${timestamp}
+            `;
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('exportModal').classList.remove('show');
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Close modal when clicking outside of it
+        window.onclick = function(event) {
+            const modal = document.getElementById('exportModal');
+            if (event.target == modal) {
+                modal.classList.remove('show');
+            }
+        }
+    </script>
+</body>
+</html>
