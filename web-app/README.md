@@ -4,7 +4,13 @@ A comprehensive, interactive web-based pre-flight checklist for drone pilots. Th
 
 ## Features
 
-✈️ **Complete Checklist**: 43 items organized across 9 categories
+🗂️ **Two Aircraft Types (tabs)**
+- **Multirotor Drone**: the original checklist
+- **Fixed Wing**: based on the X-UAV Talon (V-tail, pusher prop, hand/bungee launch, airspeed sensor, ArduPlane modes)
+- Each tab keeps its own saved progress and exports its own report
+- Link straight to a tab with `#multirotor` or `#fixed-wing`
+
+✈️ **Multirotor Checklist**: 43 items organized across 9 categories
 - Legal & Regulatory
 - Weather Assessment
 - Mechanical
@@ -14,6 +20,8 @@ A comprehensive, interactive web-based pre-flight checklist for drone pilots. Th
 - Operational
 - Safety & Comms
 - Post-Flight
+
+🛩️ **Fixed Wing Checklist**: 78 items across 12 categories, adding Airframe & Structure, Weight & Balance (CG), Control Surfaces (V-tail mixing and stabilisation direction), airspeed/pitot checks, Mission / Navigation and Launch
 
 📋 **Flight Information Tracking**
 - Drone model and serial number
@@ -118,10 +126,10 @@ Works in all modern browsers:
 
 ## Customization
 
-To modify the checklist items, edit the `checklistData` array in `index.html`:
+To modify the checklist items, edit the `multirotorChecklist` or `fixedWingChecklist` array in `index.html`:
 
 ```javascript
-const checklistData = [
+const fixedWingChecklist = [
     {
         category: "Your Category",
         items: [

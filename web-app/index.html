@@ -500,14 +500,73 @@
             font-weight: 600;
             font-size: 0.9375em;
         }
-    </style>
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            padding: 16px 32px 0;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            padding: 12px 20px;
+            margin-bottom: -1px;
+            font-size: 0.9375em;
+        }
+
+        .tab:hover {
+            color: var(--text);
+        }
+
+        .tab.active {
+            background: var(--surface);
+            color: var(--primary);
+            border-color: var(--border);
+        }
+
+        .tab-sub {
+            font-weight: 400;
+            font-size: 0.8em;
+            color: var(--text-tertiary);
+        }
+
+        @media (max-width: 768px) {
+            .tabs {
+                padding: 12px 12px 0;
+            }
+
+            .tab {
+                flex: 1;
+                justify-content: center;
+                padding: 10px 8px;
+            }
+
+            .tab-sub {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>Drone Pre-Flight Checklist</h1>
+            <h1 id="pageTitle">Drone Pre-Flight Checklist</h1>
             <p>Professional safety checklist for mission-critical operations</p>
+        </div>
+
+        <div class="tabs" role="tablist">
+            <button class="tab active" role="tab" data-profile="multirotor" onclick="switchProfile('multirotor')">
+                Multirotor Drone
+            </button>
+            <button class="tab" role="tab" data-profile="fixedwing" onclick="switchProfile('fixedwing')">
+                Fixed Wing <span class="tab-sub">(Talon)</span>
+            </button>
         </div>
 
         <div class="content">
@@ -516,7 +575,7 @@
                 <h2>Flight Details</h2>
                 <div class="details-grid">
                     <div class="form-group">
-                        <label for="droneModel">Drone Model</label>
+                        <label for="droneModel" id="droneModelLabel">Drone Model</label>
                         <input type="text" id="droneModel" placeholder="e.g., DJI Matrice 300 RTK">
                     </div>
                     <div class="form-group">
@@ -548,7 +607,8 @@
 
             <!-- Checklist Section -->
             <div class="section" id="checklistSection">
-                <h2>Pre-Flight Checklist</h2>
+                <h2 id="checklistTitle">Pre-Flight Checklist</h2>
+                <div id="checklistBody"></div>
             </div>
 
             <!-- Status Bar -->
@@ -609,8 +669,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
-        // Checklist data from the Excel file
-        const checklistData = [
+        // Multirotor checklist data from the Excel file
+        const multirotorChecklist = [
             {
                 category: "Legal & Regulatory",
                 items: [
@@ -701,12 +761,224 @@
             }
         ];
 
+        // Fixed-wing checklist (reference airframe: X-UAV Talon, V-tail pusher, ArduPlane)
+        const fixedWingChecklist = [
+            {
+                category: "Legal & Regulatory",
+                items: [
+                    { name: "Remote Pilot Certificate", detail: "Verify current within 24 months" },
+                    { name: "Aircraft Registration", detail: "Displayed and valid on airframe" },
+                    { name: "Airspace Authorization", detail: "LAANC or COA covers the full mission area, not just the launch point" },
+                    { name: "Insurance", detail: "Documentation accessible (digital or print)" },
+                    { name: "Remote ID", detail: "Verify broadcast status (if required)" },
+                    { name: "Mission Range / VLOS", detail: "Planned route stays within visual line of sight (or waiver in place)" }
+                ]
+            },
+            {
+                category: "Weather Assessment",
+                items: [
+                    { name: "Wind Speed & Gusts", detail: "Gusts well below cruise airspeed; enough penetration to return upwind" },
+                    { name: "Wind Direction", detail: "Launch and landing headings planned into wind; crosswind within limits" },
+                    { name: "Visibility", detail: "Minimum 3 statute miles per Part 107" },
+                    { name: "Cloud Clearance", detail: "500 ft below / 2000 ft horizontal from clouds" },
+                    { name: "Precipitation", detail: "No rain; foam airframe and electronics are not water resistant" },
+                    { name: "Temperature", detail: "Ambient temp within battery/ESC operating range" }
+                ]
+            },
+            {
+                category: "Airframe & Structure",
+                items: [
+                    { name: "Fuselage", detail: "No cracks or crushed foam (nose, belly, tail boom); hatch and canopy locked" },
+                    { name: "Wing Spars / Joiners", detail: "Carbon spar tubes fully inserted; no cracks or delamination" },
+                    { name: "Wing Retention", detail: "Wing locks/screws secure; no gap at wing root; wings cannot slide out" },
+                    { name: "V-Tail", detail: "Tail surfaces seated and secured to boom; no flex or twist under light load" },
+                    { name: "Control Surface Hinges", detail: "Foam/tape hinges intact; no tears; surfaces move freely" },
+                    { name: "Control Horns & Linkages", detail: "Horns glued tight; pushrods and clevises secure with keepers; no slop" },
+                    { name: "Motor Mount", detail: "Pusher mount/firewall solid; screws Loctited; no bell play" },
+                    { name: "Propeller", detail: "Pusher prop fitted the right way round; no nicks; prop nut tight; clears boom and V-tail" },
+                    { name: "Payload / Camera Bay", detail: "Payload secured; lens clean; nothing loose that can shift the CG" },
+                    { name: "Belly / Skid Protection", detail: "Belly skid or tape intact for landing; antennas protected" }
+                ]
+            },
+            {
+                category: "Weight & Balance",
+                items: [
+                    { name: "Center of Gravity", detail: "Balance at manufacturer CG point on spar line; level or slightly nose heavy, never tail heavy" },
+                    { name: "Battery Position", detail: "Battery placed at marked CG position and strapped; cannot slide under launch acceleration" },
+                    { name: "Lateral Balance", detail: "No wing-heavy tendency when balanced on the fuselage centreline" },
+                    { name: "All-Up Weight", detail: "AUW within manufacturer max; record weight for wing loading / stall estimate" }
+                ]
+            },
+            {
+                category: "Control Surfaces",
+                items: [
+                    { name: "Aileron Direction (Manual)", detail: "Stick right: right aileron up, left aileron down" },
+                    { name: "V-Tail Pitch Mixing", detail: "Stick back: both ruddervators up. Stick forward: both down" },
+                    { name: "V-Tail Yaw Mixing", detail: "Rudder right: both ruddervators deflect to the right (trailing edges)" },
+                    { name: "Stabilisation Response (FBWA)", detail: "Roll aircraft right: right aileron goes down. Nose down: ruddervators go up" },
+                    { name: "Neutral Trim & Throws", detail: "Surfaces centred at neutral; throws per setup; no binding at full deflection" },
+                    { name: "Servo Health", detail: "No jitter, buzzing or stripped gears; servo leads and extensions secured" },
+                    { name: "Flaps (if fitted)", detail: "Deploy symmetrically and retract fully; flap switch verified" }
+                ]
+            },
+            {
+                category: "Sensors / Avionics",
+                items: [
+                    { name: "IMU R P Y Verify", detail: "Check GCS attitude tracks Roll/Pitch/Yaw as the aircraft is moved" },
+                    { name: "AHRS Level", detail: "Horizon level with aircraft held at cruise attitude (AHRS trim set)" },
+                    { name: "Airspeed Sensor", detail: "Pitot cover removed; tube clear; blowing into pitot raises airspeed in GCS" },
+                    { name: "Airspeed Zero Offset", detail: "Calibrated at power-up with the pitot shielded from wind" },
+                    { name: "Compass Health", detail: "Heading matches reality; no interference from motor/battery leads" },
+                    { name: "GPS / GNSS", detail: "HDOP < 1.5; minimum 12 satellites; valid 3D lock" },
+                    { name: "Barometer", detail: "Altitude reading stable on the ground; no drift" },
+                    { name: "EKF Status", detail: "Extended Kalman Filter health showing \"Green\" in GCS" }
+                ]
+            },
+            {
+                category: "Systems / RC",
+                items: [
+                    { name: "RC Channels Check", detail: "Verify stick inputs (1000-2000 range) and midpoints" },
+                    { name: "Flight Modes", detail: "Manual, FBWA, Auto, RTL/Loiter selectable; mode switch positions confirmed" },
+                    { name: "Emergency Mode", detail: "Manual or FBWA reachable instantly as an override" },
+                    { name: "RC Failsafe", detail: "RC off: aircraft goes to RTL/Circle (short + long failsafe actions confirmed)" },
+                    { name: "Battery Failsafe", detail: "Low/critical voltage and mAh thresholds set; action = RTL" },
+                    { name: "Telemetry Link", detail: "Verify link quality > 90%; GCS failsafe action set" }
+                ]
+            },
+            {
+                category: "Electrical / Power",
+                items: [
+                    { name: "Battery Condition", detail: "No swelling or physical damage to cells; fully charged" },
+                    { name: "Cell Balance", detail: "Check cell voltage delta (< 0.05V variance)" },
+                    { name: "Servo Rail / BEC", detail: "Servo rail voltage stable (~5V) while moving all surfaces together" },
+                    { name: "Motor Run-Up", detail: "Aircraft held firmly, full throttle static test; no vibration or voltage collapse" },
+                    { name: "ESC Status", detail: "Normal tone sequence on power-up; no stutter through throttle range" },
+                    { name: "Current Draw", detail: "Idle and full-throttle current within expected range" },
+                    { name: "Ground Station Power", detail: "Remote controller and GCS battery > 80%" },
+                    { name: "Firmware Compliance", detail: "Verify compatible versions for autopilot/RC/GCS" }
+                ]
+            },
+            {
+                category: "Mission / Navigation",
+                items: [
+                    { name: "Mission Upload", detail: "Waypoints uploaded and read back from the aircraft; altitudes above terrain" },
+                    { name: "Takeoff Parameters", detail: "Takeoff pitch, throttle and min acceleration set for hand/bungee launch" },
+                    { name: "Airspeed Limits", detail: "Min airspeed set with margin above stall; max airspeed and cruise set" },
+                    { name: "Home Point", detail: "Verify Home Point correctly set at launch location" },
+                    { name: "RTL Altitude & Loiter Radius", detail: "RTL altitude clears obstacles; loiter radius fits inside the airspace" },
+                    { name: "Geofence", detail: "Fence enabled with breach action set; covers the full mission area" },
+                    { name: "Landing Plan", detail: "Approach into wind; clear glide path; flare/landing parameters set" },
+                    { name: "SD Card / Logging", detail: "Formatted; space verified; logging active" }
+                ]
+            },
+            {
+                category: "Launch",
+                items: [
+                    { name: "Launch Area", detail: "Clear launch lane into wind; no people or obstacles in the climb-out path" },
+                    { name: "Launcher Briefed", detail: "Hands clear of pusher prop arc; firm wings-level throw, slightly nose up" },
+                    { name: "Arming Sequence", detail: "No pre-arm errors (airspeed, compass, EKF); safety switch handled" },
+                    { name: "Final Control Check", detail: "Wiggle all surfaces in the launch mode just before launch" },
+                    { name: "Launch Mode", detail: "Aircraft in FBWA or AUTO takeoff; throttle response verified" },
+                    { name: "Climb-Out Monitor", detail: "Watch airspeed and attitude on climb-out; ready to take manual control" }
+                ]
+            },
+            {
+                category: "Safety & Comms",
+                items: [
+                    { name: "Visual Observer", detail: "VO briefed on roles, aircraft position calls and comms protocol" },
+                    { name: "Radio Monitoring", detail: "Air frequencies clear; local traffic monitored" },
+                    { name: "Lost Aircraft Plan", detail: "Last-known-position recovery plan; GPS tracker/buzzer fitted if available" }
+                ]
+            },
+            {
+                category: "Post-Flight",
+                items: [
+                    { name: "Disarm First", detail: "Disarm before approaching the aircraft; keep clear of the pusher prop" },
+                    { name: "Damage Inspection", detail: "Check belly, nose, wingtips, V-tail and prop for landing damage" },
+                    { name: "Linkage Re-check", detail: "Control horns, clevises and servo mounts still tight after landing" },
+                    { name: "Pitot Cover", detail: "Pitot cover refitted for transport" },
+                    { name: "Data Management", detail: "Flight logs and mission data backed up" },
+                    { name: "Battery Storage", detail: "Cells placed in storage voltage" }
+                ]
+            }
+        ];
+
+        const profiles = {
+            multirotor: {
+                title: "Drone Pre-Flight Checklist",
+                checklistTitle: "Pre-Flight Checklist — Multirotor",
+                reportTitle: "DRONE PRE-FLIGHT CHECKLIST REPORT",
+                modelLabel: "Drone Model",
+                modelPlaceholder: "e.g., DJI Matrice 300 RTK",
+                defaultFileModel: "Drone",
+                storageKey: "flightChecklist",
+                idPrefix: "",
+                data: multirotorChecklist
+            },
+            fixedwing: {
+                title: "Fixed Wing Pre-Flight Checklist",
+                checklistTitle: "Pre-Flight Checklist — Fixed Wing",
+                reportTitle: "FIXED WING PRE-FLIGHT CHECKLIST REPORT",
+                modelLabel: "Aircraft Model",
+                modelPlaceholder: "e.g., X-UAV Talon",
+                defaultFileModel: "FixedWing",
+                storageKey: "flightChecklist-fixedwing",
+                idPrefix: "fw-",
+                data: fixedWingChecklist
+            }
+        };
+
+        let currentProfile = 'multirotor';
+        let checklistData = profiles[currentProfile].data;
+
+        function itemIdFor(category, index) {
+            return `${profiles[currentProfile].idPrefix}${category.category}-${index}`.replace(/\s+/g, '-');
+        }
+
+        function categoryKey(category) {
+            return category.category.replace(/[^a-zA-Z0-9]/g, '-');
+        }
+
         // Initialize the page
         document.addEventListener('DOMContentLoaded', function() {
+            const fromHash = location.hash === '#fixed-wing' ? 'fixedwing' : location.hash === '#multirotor' ? 'multirotor' : null;
+            const saved = localStorage.getItem('activeProfile');
+            switchProfile(fromHash || (profiles[saved] ? saved : 'multirotor'), true);
+        });
+
+        function switchProfile(name, initial) {
+            if (!profiles[name]) return;
+            if (!initial) {
+                if (name === currentProfile) return;
+                saveToLocalStorage();
+            }
+
+            currentProfile = name;
+            checklistData = profiles[name].data;
+            const profile = profiles[name];
+
+            document.querySelectorAll('.tab').forEach(tab => {
+                const active = tab.dataset.profile === name;
+                tab.classList.toggle('active', active);
+                tab.setAttribute('aria-selected', active);
+            });
+            document.getElementById('pageTitle').textContent = profile.title;
+            document.title = profile.title;
+            document.getElementById('checklistTitle').textContent = profile.checklistTitle;
+            document.getElementById('droneModelLabel').textContent = profile.modelLabel;
+            document.getElementById('droneModel').placeholder = profile.modelPlaceholder;
+
+            ['droneModel', 'droneSN', 'pilotName', 'flightLocation', 'flightPurpose', 'flightNotes'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+
             renderChecklist();
             setFlightDate();
             loadFromLocalStorage();
-        });
+
+            localStorage.setItem('activeProfile', name);
+            history.replaceState(null, '', name === 'fixedwing' ? '#fixed-wing' : '#multirotor');
+        }
 
         function setFlightDate() {
             const today = new Date().toISOString().split('T')[0];
@@ -714,7 +986,8 @@
         }
 
         function renderChecklist() {
-            const section = document.getElementById('checklistSection');
+            const section = document.getElementById('checklistBody');
+            section.innerHTML = '';
             
             checklistData.forEach(category => {
                 const categoryDiv = document.createElement('div');
@@ -724,12 +997,12 @@
                 titleDiv.className = 'category-title';
                 titleDiv.innerHTML = `
                     <span>${category.category}</span>
-                    <span class="category-count"><span class="cat-checked-${category.category.replace(/\s+/g, '-')}">0</span>/${category.items.length}</span>
+                    <span class="category-count"><span class="cat-checked-${categoryKey(category)}">0</span>/${category.items.length}</span>
                 `;
                 
                 const itemsDiv = document.createElement('div');
                 category.items.forEach((item, index) => {
-                    const itemId = `${category.category}-${index}`.replace(/\s+/g, '-');
+                    const itemId = itemIdFor(category, index);
                     
                     const itemDiv = document.createElement('div');
                     itemDiv.className = 'checklist-item';
@@ -773,6 +1046,13 @@
                 }
             });
             
+            checklistData.forEach(category => {
+                const done = category.items.filter((item, index) =>
+                    document.getElementById(`check-${itemIdFor(category, index)}`)?.checked).length;
+                const counter = document.querySelector(`.cat-checked-${categoryKey(category)}`);
+                if (counter) counter.textContent = done;
+            });
+
             const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
             document.getElementById('progressFill').style.width = percentage + '%';
             document.getElementById('progressText').textContent = `${completed}/${total}`;
@@ -832,11 +1112,11 @@
                 });
             });
             
-            localStorage.setItem('flightChecklist', JSON.stringify(checklist));
+            localStorage.setItem(profiles[currentProfile].storageKey, JSON.stringify(checklist));
         }
 
         function loadFromLocalStorage() {
-            const saved = localStorage.getItem('flightChecklist');
+            const saved = localStorage.getItem(profiles[currentProfile].storageKey);
             if (saved) {
                 const data = JSON.parse(saved);
                 
@@ -845,7 +1125,7 @@
                 document.getElementById('pilotName').value = data.pilot || '';
                 document.getElementById('flightLocation').value = data.location || '';
                 document.getElementById('flightPurpose').value = data.purpose || '';
-                document.getElementById('flightDate').value = data.date || '';
+                document.getElementById('flightDate').value = data.date || document.getElementById('flightDate').value;
                 document.getElementById('flightNotes').value = data.notes || '';
                 
                 data.items?.forEach(item => {
@@ -887,14 +1167,15 @@
                 
                 // Sheet 1: Summary
                 const summaryData = [
-                    ['DRONE PRE-FLIGHT CHECKLIST REPORT', ''],
+                    [profiles[currentProfile].reportTitle, ''],
                     ['', ''],
                     ['Report Generated:', timestamp],
                     ['', ''],
                     ['FLIGHT INFORMATION', ''],
                     ['Pilot Name:', pilotName],
-                    ['Drone Model:', droneModel],
-                    ['Drone Serial Number:', droneSN],
+                    ['Aircraft Type:', currentProfile === 'fixedwing' ? 'Fixed Wing' : 'Multirotor'],
+                    [profiles[currentProfile].modelLabel + ':', droneModel],
+                    ['Serial Number:', droneSN],
                     ['Flight Location:', flightLocation],
                     ['Flight Purpose:', flightPurpose],
                     ['Flight Date:', flightDate],
@@ -915,8 +1196,8 @@
                 ];
                 
                 checklistData.forEach(category => {
-                    category.items.forEach(item => {
-                        const itemId = `${category.category}-${category.items.indexOf(item)}`.replace(/\s+/g, '-');
+                    category.items.forEach((item, index) => {
+                        const itemId = itemIdFor(category, index);
                         const checkbox = document.getElementById(`check-${itemId}`);
                         const notesInput = document.getElementById(`notes-${itemId}`);
                         const status = checkbox?.checked ? 'CHECKED' : 'NOT CHECKED';
@@ -937,7 +1218,7 @@
                 
                 // Generate filename based on flight details
                 const sanitize = (str) => str.replace(/[^a-zA-Z0-9-]/g, '_').substring(0, 30);
-                const modelPart = sanitize(droneModel !== 'Not specified' ? droneModel : 'Drone');
+                const modelPart = sanitize(droneModel !== 'Not specified' ? droneModel : profiles[currentProfile].defaultFileModel);
                 const locationPart = sanitize(flightLocation !== 'Not specified' ? flightLocation : pilotName !== 'Not specified' ? pilotName : 'Mission');
                 const datePart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
                 const timePart = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
